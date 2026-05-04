@@ -10,10 +10,13 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/storage/v1/object/public/**',
       },
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'cdn05.carsforsale.com' },
+      { protocol: 'https', hostname: 'bdn03.carsforsale.com' },
+      { protocol: 'https', hostname: 'bdn05.carsforsale.com' },
+      { protocol: 'https', hostname: 'bdn07.carsforsale.com' },
+      { protocol: 'https', hostname: 'bdn09.carsforsale.com' },
+      { protocol: 'https', hostname: 'static.cargurus.com' },
     ],
   },
 };
