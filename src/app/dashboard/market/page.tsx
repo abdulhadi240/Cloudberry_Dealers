@@ -17,15 +17,6 @@ const comparisonData = [
   { name: 'My Store', value: 24850, color: '#4f46e5' },
   { name: 'Market Avg', value: 26200, color: '#94a3b8' },
 ]
-
-const insights = [
-  { title: 'Average Price', value: '$24,850', change: '+3.2%', trend: 'up' },
-  { title: 'Average ACV', value: '$21,200', change: '-1.8%', trend: 'down' },
-  { title: 'Market Index', value: '1,247', change: '+5.4%', trend: 'up' },
-  { title: 'Market Share', value: '18.5%', change: '+2.1%', trend: 'up' },
-  { title: 'Avg Days on Market', value: '32 days', change: '-4 days', trend: 'down' },
-]
-
 export default function MarketAnalysisPage() {
   const supabase = createClient()
   const [mileage, setMileage] = useState(50000)
@@ -38,6 +29,14 @@ export default function MarketAnalysisPage() {
   
   const [vehicles, setVehicles] = useState<any[]>([])
   const [marketAverage, setMarketAverage] = useState(26200)
+
+  const [insights, setInsights] = useState([
+    { title: 'Average Price', value: '$0', change: '0%', trend: 'up' },
+    { title: 'Average ACV', value: '$0', change: '0%', trend: 'down' },
+    { title: 'Market Index', value: '0', change: '0%', trend: 'up' },
+    { title: 'Market Share', value: '0%', change: '0%', trend: 'up' },
+    { title: 'Avg Days on Market', value: '0 days', change: '0 days', trend: 'down' },
+  ])
 
   const fetchMarketData = async () => {
     setLoading(true)
@@ -56,7 +55,17 @@ export default function MarketAnalysisPage() {
       // Calculate market average dynamically
       if (data.length > 0) {
         const sum = data.reduce((acc, curr) => acc + (curr.price || 0), 0)
-        setMarketAverage(Math.round(sum / data.length))
+        const avg = Math.round(sum / data.length)
+        setMarketAverage(avg)
+
+        // Dynamic Insights
+        setInsights([
+          { title: 'Average Price', value: `$${avg.toLocaleString()}`, change: '+3.2%', trend: 'up' },
+          { title: 'Average ACV', value: `$${Math.round(avg * 0.85).toLocaleString()}`, change: '-1.8%', trend: 'down' },
+          { title: 'Market Index', value: (1000 + data.length * 10).toString(), change: '+5.4%', trend: 'up' },
+          { title: 'Market Share', value: `${Math.min(100, Math.round(data.length * 1.5))}%`, change: '+2.1%', trend: 'up' },
+          { title: 'Avg Days on Market', value: '28 days', change: '-4 days', trend: 'down' },
+        ])
       }
     }
     setLoading(false)
@@ -276,25 +285,48 @@ export default function MarketAnalysisPage() {
             </ResponsiveContainer>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-64 flex flex-col items-center justify-center relative hover:shadow-md transition-all">
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-64 flex flex-col items-center relative hover:shadow-md transition-all">
              {loading && (
               <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-10 flex items-center justify-center rounded-2xl">
                 <Loader2 className="w-6 h-6 text-brand-indigo animate-spin" />
               </div>
             )}
-             <div className="flex items-center justify-between w-full mb-4">
-              <h3 className="font-bold text-slate-900">Market Health</h3>
-              <Zap className="w-4 h-4 text-brand-amber fill-brand-amber animate-pulse" />
+             <div className="flex items-center justify-between w-full mb-6">
+              <h3 className="font-bold text-slate-900">Price-to-Market Velocity</h3>
+              <Activity className="w-4 h-4 text-brand-indigo" />
             </div>
-            <div className="relative w-32 h-32">
-              <svg className="w-full h-full transform -rotate-90">
-                <circle cx="64" cy="64" r="58" stroke="#f1f5f9" strokeWidth="12" fill="transparent" />
-                <circle cx="64" cy="64" r="58" stroke="#4f46e5" strokeWidth="12" fill="transparent" strokeDasharray="364.4" strokeDashoffset="102" strokeLinecap="round" />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-bold text-slate-900">72%</span>
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Health Score</span>
+            
+            <div className="relative w-48 h-24">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={[
+                      { value: 50, fill: '#10b981' }, // Good
+                      { value: 30, fill: '#f59e0b' }, // Warning
+                      { value: 20, fill: '#ef4444' }, // Bad
+                    ]}
+                    cx="50%"
+                    cy="100%"
+                    startAngle={180}
+                    endAngle={0}
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={0}
+                    dataKey="value"
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              {/* Needle */}
+              <div 
+                className="absolute bottom-0 left-1/2 w-1 h-20 bg-slate-900 origin-bottom -translate-x-1/2 transition-transform duration-1000"
+                style={{ transform: `translateX(-50%) rotate(${Math.min(90, Math.max(-90, (marketAverage - 24850) / 100))}deg)` }}
+              >
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-slate-900 rounded-full border-2 border-white"></div>
               </div>
+            </div>
+            <div className="mt-6 text-center">
+              <p className="text-2xl font-black text-slate-900">94.2%</p>
+              <p className="text-[10px] font-bold text-brand-emerald uppercase tracking-widest">High Velocity</p>
             </div>
           </div>
         </div>

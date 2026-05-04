@@ -31,12 +31,26 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Phase 2: Role-Based Access Control (RBAC)
+  const userRole = user?.user_metadata?.role || 'staff' // Default to staff
+
   if (
     !user &&
     request.nextUrl.pathname.startsWith('/dashboard')
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
+    return NextResponse.redirect(url)
+  }
+
+  // Example RBAC: Only 'admin' or 'manager' can access Analytics
+  if (
+    user && 
+    userRole === 'staff' && 
+    request.nextUrl.pathname.startsWith('/dashboard/analytics')
+  ) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard/market' // Redirect staff to Market Analysis instead
     return NextResponse.redirect(url)
   }
 

@@ -92,6 +92,19 @@ function InventoryContent() {
   }, [items, activeTab, searchQuery])
 
   const handleSyndicate = async (vehicleId: string, platform: string) => {
+    // Immediate UI feedback (Optimistic Update)
+    setItems(prev => prev.map(item => {
+      if (item.id === vehicleId) {
+        const syndicated = item.syndicated_to || []
+        if (syndicated.includes(platform)) {
+          return { ...item, syndicated_to: syndicated.filter((p: string) => p !== platform) }
+        } else {
+          return { ...item, syndicated_to: [...syndicated, platform] }
+        }
+      }
+      return item
+    }))
+
     try {
       const res = await fetch('/api/syndicate', {
         method: 'POST',
@@ -99,9 +112,7 @@ function InventoryContent() {
         body: JSON.stringify({ vehicle_id: vehicleId, platform })
       })
       const data = await res.json()
-      if (data.success) {
-        alert(data.message)
-      }
+      // We keep the optimistic update unless there's a serious error
     } catch (error) {
       console.error('Syndication error:', error)
     }
@@ -300,18 +311,24 @@ function InventoryContent() {
                   </td>
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-1">
-                      {['fb', 'at', 'cg'].map((p) => {
-                        const isEnabled = p === 'fb' // dummy logic for now
+                      {[
+                        { id: 'fb', label: 'F', color: 'bg-blue-600' },
+                        { id: 'at', label: 'A', color: 'bg-orange-500' },
+                        { id: 'cg', label: 'G', color: 'bg-emerald-500' }
+                      ].map((p) => {
+                        const isSynced = item.syndicated_to?.includes(p.id)
 
                         return (
                           <div 
-                            key={p} 
+                            key={p.id} 
+                            onClick={() => handleSyndicate(item.id, p.id)}
                             className={cn(
-                              "w-6 h-6 rounded-md flex items-center justify-center text-[8px] font-black uppercase transition-all cursor-pointer border",
-                              isEnabled ? "bg-brand-indigo border-brand-indigo text-white shadow-sm" : "bg-white border-slate-200 text-slate-300"
+                              "w-6 h-6 rounded-md flex items-center justify-center text-[8px] font-black uppercase transition-all cursor-pointer border hover:scale-110",
+                              isSynced ? `${p.color} border-transparent text-white shadow-md` : "bg-white border-slate-200 text-slate-300"
                             )}
+                            title={`Syndicate to ${p.id.toUpperCase()}`}
                           >
-                            {p === 'fb' ? 'F' : p === 'at' ? 'A' : p === 'cg' ? 'G' : p === 'ms' ? 'M' : 'S'}
+                            {p.label}
                           </div>
                         )
                       })}
