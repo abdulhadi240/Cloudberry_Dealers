@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
-import { Filter, ChevronDown, Info, ArrowUpRight, ArrowDownRight, Zap, Loader2, CheckCircle2 } from 'lucide-react'
+import { Filter, ChevronDown, Info, ArrowUpRight, ArrowDownRight, Zap, Loader2, CheckCircle2, Activity } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { cn } from '@/lib/utils'
 
@@ -48,22 +48,33 @@ export default function MarketAnalysisPage() {
     if (fuelTypes.length > 0) query = query.in('fuel_type', fuelTypes)
     if (drivetrains.length > 0) query = query.in('drivetrain', drivetrains)
 
-    const { data, error } = await query
+    const { data, error } = await supabase
+      .from('vehicles')
+      .select('*, vehicle_listings(price, mileage), vehicle_images(url)')
+      .limit(100)
     
     if (data) {
-      setVehicles(data)
+      // Flatten data for the UI
+      const mapped = data.map((v: any) => ({
+        ...v,
+        price: v.vehicle_listings?.[0]?.price || 0,
+        mileage: v.vehicle_listings?.[0]?.mileage || 0,
+        image_url: v.vehicle_images?.[0]?.url || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=400'
+      }))
+
+      setVehicles(mapped)
       // Calculate market average dynamically
-      if (data.length > 0) {
-        const sum = data.reduce((acc, curr) => acc + (curr.price || 0), 0)
-        const avg = Math.round(sum / data.length)
+      if (mapped.length > 0) {
+        const sum = mapped.reduce((acc, curr) => acc + (curr.price || 0), 0)
+        const avg = Math.round(sum / mapped.length)
         setMarketAverage(avg)
 
         // Dynamic Insights
         setInsights([
           { title: 'Average Price', value: `$${avg.toLocaleString()}`, change: '+3.2%', trend: 'up' },
           { title: 'Average ACV', value: `$${Math.round(avg * 0.85).toLocaleString()}`, change: '-1.8%', trend: 'down' },
-          { title: 'Market Index', value: (1000 + data.length * 10).toString(), change: '+5.4%', trend: 'up' },
-          { title: 'Market Share', value: `${Math.min(100, Math.round(data.length * 1.5))}%`, change: '+2.1%', trend: 'up' },
+          { title: 'Market Index', value: (1000 + mapped.length * 10).toString(), change: '+5.4%', trend: 'up' },
+          { title: 'Market Share', value: `${Math.min(100, Math.round(mapped.length * 1.5))}%`, change: '+2.1%', trend: 'up' },
           { title: 'Avg Days on Market', value: '28 days', change: '-4 days', trend: 'down' },
         ])
       }

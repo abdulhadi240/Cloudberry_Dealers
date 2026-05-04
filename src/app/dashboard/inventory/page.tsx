@@ -38,22 +38,28 @@ function InventoryContent() {
   const [editingItem, setEditingItem] = useState<any>(null)
   const [formData, setFormData] = useState({ make: '', model: '', exterior_color: '', mileage: '', price: '' })
 
-  const fetchInventory = async () => {
+  const fetchVehicles = async () => {
     setLoading(true)
-    const { data, error } = await supabase.from('vehicles').select('*').order('created_at', { ascending: false })
-    if (!error && data) {
-      // Enrich data with deterministic placeholders if missing
-      const enrichedData = data.map((item: any, idx: number) => ({
-        ...item,
-        image_url: item.image_url || PLACEHOLDER_IMAGES[idx % PLACEHOLDER_IMAGES.length]
+    const { data, error } = await supabase
+      .from('vehicles')
+      .select('*, vehicle_listings(price, mileage), vehicle_images(url)')
+      .limit(100)
+
+    if (data) {
+      // Flatten data for UI
+      const mapped = data.map((v: any) => ({
+        ...v,
+        price: v.vehicle_listings?.[0]?.price || 0,
+        mileage: v.vehicle_listings?.[0]?.mileage || 0,
+        image_url: v.vehicle_images?.[0]?.url || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=400'
       }))
-      setItems(enrichedData)
+      setItems(mapped)
     }
     setLoading(false)
   }
 
   useEffect(() => {
-    fetchInventory()
+    fetchVehicles()
   }, [])
 
   useEffect(() => {
