@@ -123,18 +123,45 @@ function InventoryContent() {
     setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
+
+    // user_vehicle_imports is the source of truth for which vehicles belong to the user
     const { data } = await supabase
-      .from('vehicles')
-      .select('*, vehicle_listings(price, mileage), vehicle_images(url)')
+      .from('user_vehicle_imports')
+      .select(`
+        id,
+        status as import_status,
+        posted_to_fb,
+        vehicle_listings (
+          id,
+          price,
+          mileage,
+          vehicles (
+            *,
+            vehicle_images ( url )
+          )
+        )
+      `)
       .eq('user_id', user.id)
       .limit(1000)
+
     if (data) {
-      setItems(data.map((v: any) => ({
-        ...v,
-        price:     v.vehicle_listings?.[0]?.price   || 0,
-        mileage:   v.vehicle_listings?.[0]?.mileage || 0,
-        image_url: v.vehicle_images?.[0]?.url       || null,
-      })))
+      setItems(
+        data
+          .map((imp: any) => {
+            const listing = imp.vehicle_listings
+            const vehicle = listing?.vehicles
+            if (!vehicle) return null
+            return {
+              ...vehicle,
+              price:        listing?.price   || 0,
+              mileage:      listing?.mileage || 0,
+              image_url:    vehicle.vehicle_images?.[0]?.url || null,
+              import_id:    imp.id,
+              listing_id:   listing?.id,
+            }
+          })
+          .filter(Boolean)
+      )
     }
     setLoading(false)
   }

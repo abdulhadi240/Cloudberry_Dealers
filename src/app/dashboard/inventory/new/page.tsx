@@ -105,34 +105,46 @@ export default function AddVehiclePage() {
       const { data: vehicle, error: vErr } = await supabase
         .from('vehicles')
         .insert([{
-          year:          parseInt(form.year)     || null,
-          make:          form.make,
-          model:         form.model,
-          trim:          form.trim               || null,
-          condition:     conditionVal,
-          vin:           form.vin                || null,
-          stock_number:  form.stock_number       || null,
-          drivetrain:    form.drivetrain         || null,
-          fuel_type:     form.fuel_type          || null,
-          transmission:  form.transmission       || null,
-          engine:        form.engine             || null,
-          exterior_color: form.exterior_color    || null,
-          city_mpg:      parseInt(form.city_mpg) || null,
-          highway_mpg:   parseInt(form.highway_mpg) || null,
-          status:        'active',
-          user_id:       user?.id ?? null,
+          year:           parseInt(form.year)        || null,
+          make:           form.make,
+          model:          form.model,
+          trim:           form.trim                  || null,
+          condition:      conditionVal,
+          vin:            form.vin                   || null,
+          stock_number:   form.stock_number          || null,
+          drivetrain:     form.drivetrain            || null,
+          fuel_type:      form.fuel_type             || null,
+          transmission:   form.transmission          || null,
+          engine:         form.engine                || null,
+          exterior_color: form.exterior_color        || null,
+          city_mpg:       parseInt(form.city_mpg)    || null,
+          highway_mpg:    parseInt(form.highway_mpg) || null,
+          status:         'active',
         }])
         .select()
         .single()
 
       if (vErr || !vehicle) throw vErr
 
-      // Insert listing row (price + mileage)
-      await supabase.from('vehicle_listings').insert([{
-        vehicle_id: vehicle.id,
-        price:   parseFloat(form.price.replace(/[$,]/g, ''))  || 0,
-        mileage: parseInt(form.mileage.replace(/[, ]/g, ''))  || 0,
-      }])
+      // Insert listing row (price + mileage) — get ID back to link user
+      const { data: listing, error: lErr } = await supabase
+        .from('vehicle_listings')
+        .insert([{
+          vehicle_id: vehicle.id,
+          price:   parseFloat(form.price.replace(/[$,]/g, ''))  || 0,
+          mileage: parseInt(form.mileage.replace(/[, ]/g, ''))  || 0,
+        }])
+        .select('id')
+        .single()
+
+      if (!lErr && listing && user) {
+        // Associate this listing with the current user
+        await supabase.from('user_vehicle_imports').insert([{
+          user_id:    user.id,
+          listing_id: listing.id,
+          status:     'imported',
+        }])
+      }
 
       // Insert images
       const validUrls = imageUrls.filter(u => u.trim())

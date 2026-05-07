@@ -44,20 +44,37 @@ export default function AnalyticsPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
 
-    const { data: vData } = await supabase
-      .from('vehicles')
-      .select('id, make, model, year, price, status, created_at')
+    // Traverse user_vehicle_imports → vehicle_listings → vehicles
+    const { data: importData } = await supabase
+      .from('user_vehicle_imports')
+      .select(`
+        vehicle_listings (
+          price,
+          vehicles (
+            id, make, model, year, status, condition, created_at
+          )
+        )
+      `)
       .eq('user_id', user.id)
-      .order('created_at', { ascending: true })
 
-    if (vData) {
-      setVehicles(vData)
-      if (vData.length > 0) {
-        const ids = vData.map((v: Vehicle) => v.id)
+    if (importData) {
+      const mapped: Vehicle[] = importData
+        .map((imp: any) => {
+          const listing = imp.vehicle_listings
+          const v = listing?.vehicles
+          if (!v) return null
+          return { ...v, price: listing?.price ?? null } as Vehicle
+        })
+        .filter(Boolean) as Vehicle[]
+
+      setVehicles(mapped)
+
+      const vehicleIds = mapped.map(v => v.id)
+      if (vehicleIds.length > 0) {
         const { data: cData } = await supabase
           .from('recon_costs')
           .select('vehicle_id, amount')
-          .in('vehicle_id', ids)
+          .in('vehicle_id', vehicleIds)
         if (cData) setCosts(cData)
       }
     }

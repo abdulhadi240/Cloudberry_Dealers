@@ -21,13 +21,15 @@ export default function CostsPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
 
-    // Get current user's vehicle IDs first, then fetch costs only for those
-    const { data: userVehicles } = await supabase
-      .from('vehicles')
-      .select('id')
+    // Get vehicle IDs for this user via user_vehicle_imports → vehicle_listings
+    const { data: importData } = await supabase
+      .from('user_vehicle_imports')
+      .select('vehicle_listings(vehicles(id))')
       .eq('user_id', user.id)
 
-    const vehicleIds = (userVehicles ?? []).map((v: any) => v.id)
+    const vehicleIds = (importData ?? [])
+      .map((i: any) => i.vehicle_listings?.vehicles?.id)
+      .filter(Boolean) as string[]
 
     if (vehicleIds.length === 0) { setItems([]); setLoading(false); return }
 
