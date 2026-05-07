@@ -124,40 +124,41 @@ function InventoryContent() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
 
-    // user_vehicle_imports is the source of truth for which vehicles belong to the user
-    const { data } = await supabase
+    // Step 1 — get this user's listing_ids from the join table
+    const { data: imports } = await supabase
       .from('user_vehicle_imports')
-      .select(`
-        id,
-        status as import_status,
-        posted_to_fb,
-        vehicle_listings (
-          id,
-          price,
-          mileage,
-          vehicles (
-            *,
-            vehicle_images ( url )
-          )
-        )
-      `)
+      .select('id, listing_id, status as import_status, posted_to_fb')
       .eq('user_id', user.id)
+
+    const listingIds = (imports ?? []).map((i: any) => i.listing_id).filter(Boolean)
+    if (!listingIds.length) { setItems([]); setLoading(false); return }
+
+    // Step 2 — fetch vehicle data through vehicle_listings
+    const { data } = await supabase
+      .from('vehicle_listings')
+      .select('id, price, mileage, vehicles(*, vehicle_images(url))')
+      .in('id', listingIds)
       .limit(1000)
 
     if (data) {
+      const metaById: Record<string, any> = {}
+      ;(imports ?? []).forEach((i: any) => { metaById[i.listing_id] = i })
+
       setItems(
         data
-          .map((imp: any) => {
-            const listing = imp.vehicle_listings
-            const vehicle = listing?.vehicles
+          .map((listing: any) => {
+            const vehicle = listing.vehicles
             if (!vehicle) return null
+            const meta = metaById[listing.id] || {}
             return {
               ...vehicle,
-              price:        listing?.price   || 0,
-              mileage:      listing?.mileage || 0,
-              image_url:    vehicle.vehicle_images?.[0]?.url || null,
-              import_id:    imp.id,
-              listing_id:   listing?.id,
+              price:         listing.price   || 0,
+              mileage:       listing.mileage || 0,
+              image_url:     vehicle.vehicle_images?.[0]?.url || null,
+              listing_id:    listing.id,
+              import_id:     meta.id,
+              import_status: meta.import_status,
+              posted_to_fb:  meta.posted_to_fb,
             }
           })
           .filter(Boolean)

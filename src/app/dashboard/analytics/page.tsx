@@ -44,26 +44,27 @@ export default function AnalyticsPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
 
-    // Traverse user_vehicle_imports → vehicle_listings → vehicles
-    const { data: importData } = await supabase
+    // Step 1 — get this user's listing_ids
+    const { data: imports } = await supabase
       .from('user_vehicle_imports')
-      .select(`
-        vehicle_listings (
-          price,
-          vehicles (
-            id, make, model, year, status, condition, created_at
-          )
-        )
-      `)
+      .select('listing_id')
       .eq('user_id', user.id)
 
-    if (importData) {
-      const mapped: Vehicle[] = importData
-        .map((imp: any) => {
-          const listing = imp.vehicle_listings
-          const v = listing?.vehicles
-          if (!v) return null
-          return { ...v, price: listing?.price ?? null } as Vehicle
+    const listingIds = (imports ?? []).map((i: any) => i.listing_id).filter(Boolean) as string[]
+
+    if (!listingIds.length) { setLoading(false); return }
+
+    // Step 2 — fetch vehicle data through vehicle_listings (price lives here)
+    const { data: listingData } = await supabase
+      .from('vehicle_listings')
+      .select('price, vehicles(id, make, model, year, status, condition, created_at)')
+      .in('id', listingIds)
+
+    if (listingData) {
+      const mapped: Vehicle[] = listingData
+        .map((l: any) => {
+          if (!l.vehicles) return null
+          return { ...l.vehicles, price: l.price ?? null } as Vehicle
         })
         .filter(Boolean) as Vehicle[]
 
