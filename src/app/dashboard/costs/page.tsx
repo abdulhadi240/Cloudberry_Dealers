@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { ReceiptText, Plus, Search, Filter, MoreVertical, PenLine, FileText, Trash2, Loader2, CheckCircle2 } from 'lucide-react'
+import { Plus, Search, Filter, MoreVertical, PenLine, FileText, Trash2, Loader2, CheckCircle2, DollarSign, Clock, Car } from 'lucide-react'
 import Drawer from '@/components/ui/Drawer'
 import ReconForm from '@/components/costs/ReconForm'
 import { cn } from '@/lib/utils'
@@ -85,6 +85,26 @@ export default function CostsPage() {
     await supabase.from('recon_costs').update({ status: 'Paid' }).eq('id', id)
   }
 
+  // ── Stat computations ──────────────────────────────────────────────────────
+  const totalSpend   = items.reduce((s, c) => s + (c.amount || 0), 0)
+  const pendingAmt   = items.filter(c => c.status !== 'Paid').reduce((s, c) => s + (c.amount || 0), 0)
+  const paidAmt      = items.filter(c => c.status === 'Paid').reduce((s, c) => s + (c.amount || 0), 0)
+  const uniqueVehicles = new Set(items.map(c => c.vehicle)).size
+  const avgPerVehicle  = uniqueVehicles > 0 ? Math.round(totalSpend / uniqueVehicles) : 0
+
+  const STAT_CARDS = [
+    { title: 'Total Recon Spend',  value: `$${totalSpend.toLocaleString()}`,      icon: DollarSign,  color: 'indigo' },
+    { title: 'Pending',            value: `$${pendingAmt.toLocaleString()}`,       icon: Clock,       color: 'amber'  },
+    { title: 'Paid',               value: `$${paidAmt.toLocaleString()}`,          icon: CheckCircle2,color: 'emerald'},
+    { title: 'Avg Per Vehicle',    value: `$${avgPerVehicle.toLocaleString()}`,    icon: Car,         color: 'indigo' },
+  ] as const
+
+  const colorMap = {
+    indigo:  { bg: 'bg-indigo-50',  text: 'text-indigo-600'  },
+    emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600' },
+    amber:   { bg: 'bg-amber-50',   text: 'text-amber-600'   },
+  }
+
   return (
     <div className="p-8 bg-slate-50 min-h-screen">
       <div className="flex items-center justify-between mb-8">
@@ -92,13 +112,29 @@ export default function CostsPage() {
           <h1 className="text-3xl font-bold text-slate-900">Cost Entry & Recon</h1>
           <p className="text-slate-500 font-medium">Track vehicle reconditioning and operational costs</p>
         </div>
-        <button 
+        <button
           onClick={() => setIsDrawerOpen(true)}
           className="bg-brand-indigo text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-brand-indigo/20 flex items-center gap-2 hover:bg-brand-indigo/90 transition-all"
         >
           <Plus className="w-4 h-4" />
           Add Recon Cost
         </button>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        {STAT_CARDS.map(card => (
+          <div key={card.title} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center mb-3', colorMap[card.color].bg, colorMap[card.color].text)}>
+              <card.icon className="w-5 h-5" />
+            </div>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{card.title}</p>
+            {loading
+              ? <div className="h-6 w-20 bg-slate-100 animate-pulse rounded" />
+              : <p className="text-xl font-bold text-slate-900">{card.value}</p>
+            }
+          </div>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
