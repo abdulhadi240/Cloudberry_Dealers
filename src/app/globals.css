@@ -52,6 +52,27 @@ body {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 }
 
+/* ── Market filter helpers ───────────────────────────────────────────────── */
+.filter-label {
+  @apply text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2;
+}
+
+.filter-input {
+  @apply w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm
+         focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300
+         transition-all placeholder:text-slate-300;
+}
+
+.filter-select {
+  @apply w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm
+         appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-200
+         focus:border-indigo-300 transition-all;
+}
+
+.select-chevron {
+  @apply absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none;
+}
+
 /* Hide Next.js Dev Indicator */
 #nextjs-portal, 
 [data-nextjs-toast-wrapper],

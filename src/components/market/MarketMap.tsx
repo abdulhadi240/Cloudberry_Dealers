@@ -1,138 +1,256 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-// Fix for default marker icon in Leaflet + Next.js
-const DefaultIcon = L.icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-})
-L.Marker.prototype.options.icon = DefaultIcon
-
 interface Vehicle {
-  id: string;
-  price: number;
-  [key: string]: any;
+  id: string
+  price: number
+  make?: string
+  model?: string
+  year?: number
+  mileage?: number
+  vin?: string
+  trim?: string
+  [key: string]: any
 }
 
 interface MarketMapProps {
-  vehicles: Vehicle[];
-  marketAverage: number;
+  vehicles: Vehicle[]
+  marketAverage: number
+  selectedVin?: string
 }
 
-function generateScatter(baseLat: number, baseLng: number, index: number, radius: number = 0.1) {
-  // Simple deterministic scatter based on index
-  const angle = index * 137.5 * (Math.PI / 180);
-  const r = radius * Math.sqrt(index / 10);
-  return {
-    lat: baseLat + r * Math.cos(angle),
-    lng: baseLng + r * Math.sin(angle)
+// Deterministic scatter — golden-angle spiral so pins don't stack
+function scatter(lat: number, lng: number, i: number) {
+  const angle = i * 137.508 * (Math.PI / 180)
+  const r = 0.6 * Math.sqrt((i + 1) / 8)
+  return { lat: lat + r * Math.cos(angle), lng: lng + r * Math.sin(angle) }
+}
+
+function markerHtml(price: number, status: 'mine' | 'under' | 'over' | 'within') {
+  const colors: Record<string, { bg: string; glow: string; border: string }> = {
+    mine:   { bg: '#6366f1', glow: 'rgba(99,102,241,0.55)', border: 'rgba(165,167,255,0.4)' },
+    under:  { bg: '#10b981', glow: 'rgba(16,185,129,0.5)',  border: 'rgba(52,211,153,0.4)' },
+    within: { bg: '#f59e0b', glow: 'rgba(245,158,11,0.5)',  border: 'rgba(251,191,36,0.4)' },
+    over:   { bg: '#ef4444', glow: 'rgba(239,68,68,0.5)',   border: 'rgba(252,165,165,0.4)' },
   }
+  const c = colors[status]
+  const label = price ? `$${(price / 1000).toFixed(0)}k` : '—'
+  const size  = status === 'mine' ? '13px' : '11px'
+  const weight = status === 'mine' ? '900' : '700'
+  const scale = status === 'mine' ? 'scale(1.15)' : 'scale(1)'
+
+  return `
+    <div style="
+      display:flex; flex-direction:column; align-items:center;
+      transform:${scale}; transform-origin:center bottom;
+    ">
+      <div style="
+        background:${c.bg};
+        color:#fff;
+        padding:3px 9px;
+        border-radius:20px;
+        font-size:${size};
+        font-weight:${weight};
+        font-family:system-ui,sans-serif;
+        letter-spacing:.3px;
+        white-space:nowrap;
+        box-shadow:0 0 0 2px ${c.border}, 0 0 14px 2px ${c.glow}, 0 2px 8px rgba(0,0,0,.45);
+        border:1px solid rgba(255,255,255,.18);
+        backdrop-filter:blur(4px);
+        position:relative;
+        z-index:1;
+      ">${label}</div>
+      <div style="
+        width:6px; height:6px;
+        background:${c.bg};
+        border-radius:50%;
+        margin-top:-3px;
+        box-shadow:0 0 10px 3px ${c.glow};
+      "></div>
+    </div>
+  `
 }
 
-function MapUpdater({ center }: { center: [number, number] }) {
+function popupHtml(v: Vehicle, status: 'mine' | 'under' | 'over' | 'within') {
+  const badge = status === 'mine' ? 'My Vehicle' : status === 'under' ? 'Under Market' : status === 'over' ? 'Over Market' : 'At Market'
+  const badgeColor = status === 'mine' ? '#6366f1' : status === 'under' ? '#10b981' : status === 'over' ? '#ef4444' : '#f59e0b'
+
+  return `
+    <div style="
+      font-family:system-ui,sans-serif;
+      min-width:180px;
+      background:#1e1e2e;
+      border-radius:12px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    ">
+      <div style="padding:12px 14px 10px;">
+        <div style="
+          display:inline-block;
+          background:${badgeColor}22;
+          color:${badgeColor};
+          font-size:9px;
+          font-weight:800;
+          letter-spacing:.8px;
+          text-transform:uppercase;
+          padding:2px 8px;
+          border-radius:20px;
+          margin-bottom:6px;
+          border:1px solid ${badgeColor}44;
+        ">${badge}</div>
+        <div style="color:#e2e8f0;font-weight:800;font-size:13px;line-height:1.3;margin-bottom:2px;">
+          ${v.year || ''} ${v.make || ''} ${v.model || ''}
+        </div>
+        ${v.trim ? `<div style="color:#64748b;font-size:10px;margin-bottom:8px;">${v.trim}</div>` : '<div style="margin-bottom:8px;"></div>'}
+        <div style="display:flex;gap:16px;">
+          <div>
+            <div style="color:#475569;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Price</div>
+            <div style="color:#e2e8f0;font-size:15px;font-weight:900;">
+              ${v.price ? '$' + v.price.toLocaleString() : '—'}
+            </div>
+          </div>
+          <div>
+            <div style="color:#475569;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Mileage</div>
+            <div style="color:#e2e8f0;font-size:15px;font-weight:900;">
+              ${v.mileage ? v.mileage.toLocaleString() : '—'}
+            </div>
+          </div>
+        </div>
+      </div>
+      ${v.vin ? `
+        <div style="
+          padding:6px 14px;
+          background:rgba(255,255,255,.04);
+          border-top:1px solid rgba(255,255,255,.06);
+          color:#475569;
+          font-size:9px;
+          font-weight:600;
+          letter-spacing:.3px;
+        ">VIN: ${v.vin}</div>
+      ` : ''}
+    </div>
+  `
+}
+
+function MapUpdater({ count }: { count: number }) {
   const map = useMap()
+  const didFit = useRef(false)
   useEffect(() => {
-    map.setView(center)
-  }, [center, map])
+    if (!didFit.current && count > 0) {
+      // Center on continental US
+      map.setView([39.5, -98.35], 4)
+      didFit.current = true
+    }
+  }, [count, map])
   return null
 }
 
-export default function MarketMap({ vehicles, marketAverage }: MarketMapProps) {
-  const [center, setCenter] = useState<[number, number]>([40.7128, -74.0060])
+export default function MarketMap({ vehicles, marketAverage, selectedVin }: MarketMapProps) {
+  const BASE_LAT = 39.5
+  const BASE_LNG = -98.35
 
-  const mappedVehicles = vehicles.map((v, i) => {
-    const loc = generateScatter(center[0], center[1], i + 1, 0.05);
-    const diff = v.price - marketAverage;
-    const diffPercent = marketAverage ? (diff / marketAverage) * 100 : 0;
-    
-    let status = 'within';
-    if (diffPercent < -5) status = 'under';
-    else if (diffPercent > 5) status = 'over';
-
-    return {
-      id: v.id,
-      lat: loc.lat,
-      lng: loc.lng,
-      price: v.price,
-      status,
-      type: i === 0 ? 'my-store' : 'competitor', // make the first one 'my-store'
-      make: v.make,
-      model: v.model
-    }
-  });
+  // Limit to 200 pins for performance
+  const pinned = vehicles.slice(0, 200).map((v, i) => {
+    const pos  = scatter(BASE_LAT, BASE_LNG, i)
+    const diff = marketAverage ? ((v.price - marketAverage) / marketAverage) * 100 : 0
+    const status: 'mine' | 'under' | 'over' | 'within' =
+      v.vin === selectedVin ? 'mine'
+      : diff < -5           ? 'under'
+      : diff > 5            ? 'over'
+      : 'within'
+    return { ...v, lat: pos.lat, lng: pos.lng, status }
+  })
 
   return (
-    <div className="w-full h-full relative rounded-2xl overflow-hidden border border-slate-200">
-      <MapContainer 
-        center={center} 
-        zoom={13} 
-        scrollWheelZoom={true} 
-        className="w-full h-full z-0"
+    <div className="w-full h-full relative overflow-hidden">
+      <MapContainer
+        center={[BASE_LAT, BASE_LNG]}
+        zoom={4}
+        scrollWheelZoom
+        zoomControl={false}
+        className="w-full h-full"
+        style={{ background: '#0d1117' }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          subdomains="abcd"
+          maxZoom={19}
         />
-        <MapUpdater center={center} />
-        {mappedVehicles.map((loc) => (
-          <Marker 
-            key={loc.id} 
-            position={[loc.lat, loc.lng]}
+        <MapUpdater count={vehicles.length} />
+
+        {pinned.map((v) => (
+          <Marker
+            key={v.id}
+            position={[v.lat, v.lng]}
+            zIndexOffset={v.status === 'mine' ? 1000 : 0}
             icon={L.divIcon({
-              className: 'custom-div-icon',
-              html: `
-                <div class="flex flex-col items-center">
-                  <div class="px-2 py-1 rounded-full text-[10px] font-bold text-white shadow-lg ${
-                    loc.type === 'my-store' ? 'bg-brand-indigo' : 
-                    loc.status === 'under' ? 'bg-brand-emerald' : 
-                    loc.status === 'over' ? 'bg-red-500' : 'bg-brand-amber'
-                  }">
-                    $${loc.price ? loc.price.toLocaleString() : '0'}
-                  </div>
-                  <div class="w-2 h-2 rounded-full -mt-1 shadow-md ${
-                    loc.type === 'my-store' ? 'bg-brand-indigo' : 
-                    loc.status === 'under' ? 'bg-brand-emerald' : 
-                    loc.status === 'over' ? 'bg-red-500' : 'bg-brand-amber'
-                  }"></div>
-                </div>
-              `,
-              iconSize: [60, 30],
-              iconAnchor: [30, 30]
+              className: '',
+              html: markerHtml(v.price, v.status),
+              iconSize:   [64, 36],
+              iconAnchor: [32, 36],
             })}
           >
-            <Popup>
-              <div className="p-2">
-                <p className="font-bold text-sm">{loc.type === 'my-store' ? 'My Store' : 'Competitor'}</p>
-                <p className="text-xs text-slate-500">{loc.make} {loc.model}</p>
-                <p className="text-xs font-bold mt-1 text-slate-900">Price: $${loc.price ? loc.price.toLocaleString() : '0'}</p>
-              </div>
+            <Popup
+              className="dark-popup"
+              closeButton={false}
+              offset={[0, -6]}
+            >
+              <div dangerouslySetInnerHTML={{ __html: popupHtml(v, v.status) }} />
             </Popup>
           </Marker>
         ))}
       </MapContainer>
-      
-      <div className="absolute top-4 right-4 z-[1000] bg-white/90 backdrop-blur-md p-3 rounded-xl border border-slate-200 shadow-xl">
-        <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Map Legend</h4>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-[10px] font-medium">
-            <div className="w-2 h-2 rounded-full bg-brand-indigo"></div> My Store
-          </div>
-          <div className="flex items-center gap-2 text-[10px] font-medium">
-            <div className="w-2 h-2 rounded-full bg-brand-emerald"></div> Under Market
-          </div>
-          <div className="flex items-center gap-2 text-[10px] font-medium">
-            <div className="w-2 h-2 rounded-full bg-brand-amber"></div> Within ±5%
-          </div>
-          <div className="flex items-center gap-2 text-[10px] font-medium">
-            <div className="w-2 h-2 rounded-full bg-red-500"></div> Over Market
-          </div>
+
+      {/* Legend */}
+      <div style={{
+        position: 'absolute', bottom: 20, left: 16, zIndex: 1000,
+        background: 'rgba(13,17,23,.82)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(255,255,255,.08)',
+        borderRadius: 14,
+        padding: '10px 14px',
+        boxShadow: '0 4px 24px rgba(0,0,0,.5)',
+      }}>
+        <div style={{ color: '#475569', fontSize: 9, fontWeight: 700, letterSpacing: '.8px', textTransform: 'uppercase', marginBottom: 8, fontFamily: 'system-ui,sans-serif' }}>
+          Price vs Market
         </div>
+        {[
+          { color: '#6366f1', label: 'My Vehicle' },
+          { color: '#10b981', label: 'Under Market (−5%+)' },
+          { color: '#f59e0b', label: 'Within ±5%' },
+          { color: '#ef4444', label: 'Over Market (+5%+)' },
+        ].map(({ color, label }) => (
+          <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5, fontFamily: 'system-ui,sans-serif' }}>
+            <div style={{ width: 8, height: 8, borderRadius: '50%', background: color, boxShadow: `0 0 6px ${color}` }} />
+            <span style={{ color: '#94a3b8', fontSize: 10, fontWeight: 600 }}>{label}</span>
+          </div>
+        ))}
+        <div style={{ color: '#334155', fontSize: 9, marginTop: 6, fontFamily: 'system-ui,sans-serif' }}>
+          Showing {pinned.length} of {vehicles.length} listings
+        </div>
+      </div>
+
+      {/* Vehicle count badge */}
+      <div style={{
+        position: 'absolute', top: 16, left: 16, zIndex: 1000,
+        background: 'rgba(13,17,23,.82)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(255,255,255,.08)',
+        borderRadius: 10,
+        padding: '6px 12px',
+        display: 'flex', alignItems: 'center', gap: 6,
+        boxShadow: '0 4px 16px rgba(0,0,0,.4)',
+        fontFamily: 'system-ui,sans-serif',
+      }}>
+        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1', boxShadow: '0 0 8px #6366f1' }} />
+        <span style={{ color: '#e2e8f0', fontSize: 11, fontWeight: 700 }}>
+          {vehicles.length.toLocaleString()} Active Listings
+        </span>
       </div>
     </div>
   )

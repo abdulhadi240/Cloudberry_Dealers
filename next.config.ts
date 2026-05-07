@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
         pathname: '/storage/v1/object/public/**',
       },
       { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'cdn03.carsforsale.com' },
       { protocol: 'https', hostname: 'cdn05.carsforsale.com' },
       { protocol: 'https', hostname: 'bdn03.carsforsale.com' },
       { protocol: 'https', hostname: 'bdn05.carsforsale.com' },
