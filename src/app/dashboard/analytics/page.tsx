@@ -41,12 +41,26 @@ export default function AnalyticsPage() {
 
   const fetchData = async () => {
     setLoading(true)
-    const [{ data: vData }, { data: cData }] = await Promise.all([
-      supabase.from('vehicles').select('id, make, model, year, price, status, created_at').order('created_at', { ascending: true }),
-      supabase.from('recon_costs').select('vehicle_id, amount'),
-    ])
-    if (vData) setVehicles(vData)
-    if (cData) setCosts(cData)
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { setLoading(false); return }
+
+    const { data: vData } = await supabase
+      .from('vehicles')
+      .select('id, make, model, year, price, status, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: true })
+
+    if (vData) {
+      setVehicles(vData)
+      if (vData.length > 0) {
+        const ids = vData.map((v: Vehicle) => v.id)
+        const { data: cData } = await supabase
+          .from('recon_costs')
+          .select('vehicle_id, amount')
+          .in('vehicle_id', ids)
+        if (cData) setCosts(cData)
+      }
+    }
     setLoading(false)
   }
 

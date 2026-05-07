@@ -18,7 +18,25 @@ export default function CostsPage() {
   
   const fetchCosts = async () => {
     setLoading(true)
-    const { data, error } = await supabase.from('recon_costs').select('*, vehicles(make, model, year, stock_number)').order('created_at', { ascending: false })
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { setLoading(false); return }
+
+    // Get current user's vehicle IDs first, then fetch costs only for those
+    const { data: userVehicles } = await supabase
+      .from('vehicles')
+      .select('id')
+      .eq('user_id', user.id)
+
+    const vehicleIds = (userVehicles ?? []).map((v: any) => v.id)
+
+    if (vehicleIds.length === 0) { setItems([]); setLoading(false); return }
+
+    const { data, error } = await supabase
+      .from('recon_costs')
+      .select('*, vehicles(make, model, year, stock_number)')
+      .in('vehicle_id', vehicleIds)
+      .order('created_at', { ascending: false })
+
     if (data && !error) {
       setItems(data.map((c: any) => ({
         id: c.id,
