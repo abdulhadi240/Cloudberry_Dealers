@@ -3,17 +3,17 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Search, Bell, Settings, User, LayoutDashboard, Car, BarChart3, ReceiptText, LogOut, ChevronDown } from 'lucide-react'
+import { Search, Bell, Settings, User, Map, Car, BarChart3, ReceiptText, LogOut, ChevronDown, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase'
 import SettingsDrawer from './SettingsDrawer'
 import NotificationDrawer from './NotificationDrawer'
 
 const navItems = [
-  { name: 'Market Analysis', href: '/dashboard/market', icon: LayoutDashboard },
-  { name: 'Inventory', href: '/dashboard/inventory', icon: Car },
-  { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
-  { name: 'Costs', href: '/dashboard/costs', icon: ReceiptText },
+  { name: 'Market',     href: '/dashboard/market',    icon: Map        },
+  { name: 'Inventory',  href: '/dashboard/inventory', icon: Car        },
+  { name: 'Analytics',  href: '/dashboard/analytics', icon: TrendingUp },
+  { name: 'Costs',      href: '/dashboard/costs',     icon: ReceiptText },
 ]
 
 export default function Navbar() {
