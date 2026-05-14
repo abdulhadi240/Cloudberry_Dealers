@@ -1,0 +1,6 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"D:/Dealership Webapp/CloudBerry_AI_Dealership/.claude/statusline-command.sh\""
+  }
+}

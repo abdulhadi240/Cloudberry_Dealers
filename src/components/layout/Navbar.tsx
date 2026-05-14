@@ -3,17 +3,16 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Search, Bell, Settings, User, Map, Car, BarChart3, ReceiptText, LogOut, ChevronDown, TrendingUp } from 'lucide-react'
+import { Search, Bell, Settings, User, Map, Car, LogOut, ChevronDown, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase'
 import SettingsDrawer from './SettingsDrawer'
 import NotificationDrawer from './NotificationDrawer'
 
 const navItems = [
-  { name: 'Market',     href: '/dashboard/market',    icon: Map        },
-  { name: 'Inventory',  href: '/dashboard/inventory', icon: Car        },
-  { name: 'Analytics',  href: '/dashboard/analytics', icon: TrendingUp },
-  { name: 'Costs',      href: '/dashboard/costs',     icon: ReceiptText },
+  { name: 'Market',    href: '/dashboard/market',    icon: Map        },
+  { name: 'Inventory', href: '/dashboard/inventory', icon: Car        },
+  { name: 'Analytics', href: '/dashboard/analytics', icon: TrendingUp },
 ]
 
 export default function Navbar() {
@@ -63,7 +62,7 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-200 px-4 h-16 flex items-center justify-between">
+    <nav className="fixed top-0 left-0 right-0 z-[200] bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-4 h-16 flex items-center justify-between shadow-sm shadow-slate-900/[0.03]">
       <div className="flex items-center gap-10">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="w-11 h-11 bg-gradient-to-br from-brand-indigo to-violet-600 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-lg shadow-brand-indigo/30 group-hover:shadow-brand-indigo/50 transition-all duration-300 transform group-hover:-translate-y-0.5">
@@ -83,13 +82,13 @@ export default function Navbar() {
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  "px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm font-bold transition-all duration-200 whitespace-nowrap",
-                  isActive 
-                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/20" 
+                  "px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm font-bold transition-all duration-200 whitespace-nowrap active:scale-95",
+                  isActive
+                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >
-                <item.icon className={cn("w-4 h-4", isActive ? "text-brand-indigo" : "text-slate-400")} />
+                <item.icon className={cn("w-4 h-4", isActive ? "text-white" : "text-slate-400")} />
                 {item.name}
               </Link>
             )
@@ -110,16 +109,16 @@ export default function Navbar() {
         </form>
 
         <div className="flex items-center gap-2 border-l border-slate-200 pl-4">
-          <button 
+          <button
             onClick={() => setShowNotifications(true)}
-            className="p-2 text-slate-500 hover:bg-slate-50 rounded-full relative"
+            className="p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 rounded-xl relative transition-all duration-150 active:scale-90"
           >
             <Bell className="w-5 h-5" />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
           </button>
-          <button 
+          <button
             onClick={() => setShowSettings(true)}
-            className="p-2 text-slate-500 hover:bg-slate-50 rounded-full"
+            className="p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 rounded-xl transition-all duration-150 active:scale-90"
           >
             <Settings className="w-5 h-5" />
           </button>

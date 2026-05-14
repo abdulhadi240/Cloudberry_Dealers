@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git -c user.email=\"ah912425@gmail.com\" -c user.name=\"Hadi\" commit -m \"docs: add market map premium design spec\")",
+      "Bash(npx tsc *)",
+      "Bash(git -c user.email=\"ah912425@gmail.com\" -c user.name=\"Hadi\" add docs/superpowers/specs/2026-05-07-inventory-redesign.md)",
+      "Bash(git -c user.email=\"ah912425@gmail.com\" -c user.name=\"Hadi\" commit -m \"docs: inventory redesign spec\")",
+      "Bash(git -c user.email=ah912425@gmail.com -c user.name=Hadi commit -m ' *)",
+      "Bash(Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue)",
+      "Bash(git rm *)",
+      "Bash(powershell -Command \"\\(Get-Content 'supabase\\\\optimizations.sql'\\) -replace 'trim           text,', '\\\\\"trim\\\\\"         text,' -replace '  v.trim,$', '  v.trim AS \\\\\"trim\\\\\",' | Set-Content 'supabase\\\\optimizations.sql'\")",
+      "Bash(node inspect_db.mjs)",
+      "Bash(node -e ' *)",
+      "Bash(Remove-Item *)",
+      "Bash(curl *)",
+      "Bash(supabase --version)",
+      "Bash(npx supabase *)",
+      "Bash(node -e \"console.log\\('node ok'\\)\")",
+      "Bash(node supabase/seed_competitors.mjs)",
+      "Bash(del *)"
+    ]
+  }
+}

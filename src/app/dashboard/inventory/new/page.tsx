@@ -17,10 +17,7 @@ const DRIVETRAINS   = ['FWD', 'RWD', 'AWD', '4WD', '4x4']
 const YEARS         = Array.from({ length: 30 }, (_, i) => (new Date().getFullYear() + 1 - i).toString())
 
 const PLATFORMS = [
-  { id: 'fb',  label: 'Facebook',   dot: 'bg-blue-500'    },
-  { id: 'at',  label: 'AutoTrader', dot: 'bg-orange-500'  },
-  { id: 'cg',  label: 'CarGurus',   dot: 'bg-emerald-500' },
-  { id: 'cdc', label: 'Cars.com',   dot: 'bg-red-500'     },
+  { id: 'fb', label: 'Facebook', dot: 'bg-blue-500' },
 ]
 
 interface FormState {

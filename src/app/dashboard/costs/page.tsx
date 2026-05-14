@@ -132,7 +132,7 @@ export default function CostsPage() {
   }
 
   return (
-    <div className="p-8 bg-slate-50 min-h-screen">
+    <div className="p-8 bg-slate-50 min-h-screen cb-slide-up">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Cost Entry & Recon</h1>
@@ -140,7 +140,7 @@ export default function CostsPage() {
         </div>
         <button
           onClick={() => setIsDrawerOpen(true)}
-          className="bg-brand-indigo text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-brand-indigo/20 flex items-center gap-2 hover:bg-brand-indigo/90 transition-all"
+          className="bg-brand-indigo text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-brand-indigo/20 flex items-center gap-2 hover:bg-brand-indigo/90 hover:shadow-xl hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
         >
           <Plus className="w-4 h-4" />
           Add Recon Cost
@@ -148,9 +148,9 @@ export default function CostsPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 cb-stagger">
         {STAT_CARDS.map(card => (
-          <div key={card.title} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <div key={card.title} className="cb-slide-up cb-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center mb-3', colorMap[card.color].bg, colorMap[card.color].text)}>
               <card.icon className="w-5 h-5" />
             </div>
@@ -200,7 +200,7 @@ export default function CostsPage() {
                 </thead>
                 <tbody>
                   {filteredItems.map((cost) => (
-                    <tr key={cost.id} className="border-b border-slate-50 hover:bg-slate-50 transition-all">
+                    <tr key={cost.id} className="border-b border-slate-50 hover:bg-indigo-50/30 hover:shadow-[inset_0_0_0_1px_rgba(99,102,241,0.07)] transition-all duration-150 cursor-default">
                       <td className="px-6 py-4">
                         <p className="text-sm font-bold text-slate-900">{cost.vehicle}</p>
                         <p className="text-[10px] text-slate-500 font-medium">{cost.stock} • {cost.date}</p>
@@ -259,7 +259,7 @@ export default function CostsPage() {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+          <div className="cb-fade-in bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200" style={{ animationDelay: '250ms' }}>
             <h3 className="font-bold text-slate-900 mb-4">Cost Summary</h3>
             <div className="space-y-4">
               <div className="flex justify-between items-center">

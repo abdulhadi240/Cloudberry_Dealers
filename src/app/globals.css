@@ -73,9 +73,111 @@ body {
   @apply absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none;
 }
 
+/* ── Page & element animations ──────────────────────────────────────────── */
+@keyframes cb-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes cb-slide-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cb-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cb-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.cb-fade-in  { animation: cb-fade-in  0.3s ease-out both; }
+.cb-slide-up { animation: cb-slide-up 0.4s ease-out both; }
+.cb-scale-in { animation: cb-scale-in 0.25s ease-out both; }
+
+/* Staggered children — apply .cb-stagger to parent, .cb-slide-up to children */
+.cb-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.cb-stagger > *:nth-child(2) { animation-delay: 55ms; }
+.cb-stagger > *:nth-child(3) { animation-delay: 110ms; }
+.cb-stagger > *:nth-child(4) { animation-delay: 165ms; }
+.cb-stagger > *:nth-child(5) { animation-delay: 220ms; }
+.cb-stagger > *:nth-child(6) { animation-delay: 275ms; }
+
+/* Card hover lift */
+.cb-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.cb-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px -8px rgb(79 70 229 / 0.13), 0 4px 8px -4px rgb(0 0 0 / 0.06);
+  border-color: #e0e7ff;
+}
+
 /* Hide Next.js Dev Indicator */
-#nextjs-portal, 
+#nextjs-portal,
 [data-nextjs-toast-wrapper],
 .nextjs-static-indicator {
   display: none !important;
+}
+
+/* ── Print / PDF styles ──────────────────────────────────────────────────── */
+@media print {
+  /* Hide nav and non-report chrome */
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+
+  /* Page header */
+  body::before {
+    content: 'CloudBerry — Sales Performance Report';
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    padding: 20px 32px 4px;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 24px;
+  }
+
+  body::after {
+    content: 'Generated ' attr(data-print-date);
+    display: block;
+    font-size: 11px;
+    color: #94a3b8;
+    text-align: right;
+    padding: 12px 32px 0;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 24px;
+  }
+
+  /* Keep cards white, collapse shadows */
+  .bg-white {
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* Force 2-col charts to stack on single page */
+  .lg\:grid-cols-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Avoid page breaks inside cards */
+  [class*='rounded-2xl'],
+  [class*='rounded-3xl'] {
+    break-inside: avoid;
+  }
 }
